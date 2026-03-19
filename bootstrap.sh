@@ -17,7 +17,8 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 # --- 1. Prerequisites ---
 command -v op  >/dev/null || fail "1Password CLI (op) not found. Install: https://developer.1password.com/docs/cli"
 command -v git >/dev/null || fail "git not found"
-op whoami >/dev/null 2>&1 || fail "Not signed in to 1Password. Run: eval \$(op signin)"
+op item get "$ITEM" --vault "$VAULT" --fields label=key_type > /dev/null 2>&1 \
+  || fail "Cannot access 1Password. Ensure op is signed in and vault '$VAULT' contains '$ITEM'."
 
 # --- 2. Fetch SSH key from 1Password ---
 info "Fetching SSH key from 1Password..."
