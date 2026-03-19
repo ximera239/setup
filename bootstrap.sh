@@ -45,19 +45,17 @@ touch "$SSH_CONFIG"
 chmod 600 "$SSH_CONFIG"
 
 if grep -qF "$MARKER_BEGIN" "$SSH_CONFIG"; then
+  # Remove existing block (between markers, inclusive) and re-add
   tmp=$(mktemp)
-  awk -v begin="$MARKER_BEGIN" -v end="$MARKER_END" -v block="$SSH_BLOCK" '
-    $0 == begin { skip=1; print block; next }
-    $0 == end   { skip=0; next }
-    !skip       { print }
-  ' "$SSH_CONFIG" > "$tmp"
+  begin_line=$(grep -nF "$MARKER_BEGIN" "$SSH_CONFIG" | head -1 | cut -d: -f1)
+  end_line=$(grep -nF "$MARKER_END" "$SSH_CONFIG" | head -1 | cut -d: -f1)
+  sed "${begin_line},${end_line}d" "$SSH_CONFIG" > "$tmp"
   mv "$tmp" "$SSH_CONFIG"
   chmod 600 "$SSH_CONFIG"
-  info "SSH host '$SSH_HOST' updated."
-else
-  printf '\n%s\n' "$SSH_BLOCK" >> "$SSH_CONFIG"
-  info "SSH host '$SSH_HOST' added."
 fi
+# Append block (works for both fresh add and update)
+printf '\n%s\n' "$SSH_BLOCK" >> "$SSH_CONFIG"
+info "SSH host '$SSH_HOST' configured."
 
 # --- 4. Clone or update private-setup ---
 mkdir -p "$DEVKIT_DIR"
